@@ -1,0 +1,422 @@
+// HRC WorkHub — Prisma Schema
+// All 22 tables per PRD §31
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ─── ROLES & USERS ──────────────────────────────────────────────────────────
+
+model Role {
+  id        String   @id @default(uuid())
+  name      String   @unique // "owner", "employee"
+  createdAt DateTime @default(now()) @map("created_at")
+  users     User[]
+
+  @@map("roles")
+}
+
+model User {
+  id           String    @id @default(uuid())
+  name         String
+  pinHash      String    @map("pin_hash")       // bcrypt hash — NEVER plain text
+  roleId       String    @map("role_id")
+  role         Role      @relation(fields: [roleId], references: [id])
+  isActive     Boolean   @default(true) @map("is_active")
+  createdAt    DateTime  @default(now()) @map("created_at")
+  updatedAt    DateTime  @updatedAt @map("updated_at")
+
+  employee     Employee?
+  devices      Device[]
+  auditLogs    AuditLog[]
+  notifications Notification[]
+
+  @@map("users")
+}
+
+// ─── EMPLOYEES ──────────────────────────────────────────────────────────────
+
+model Employee {
+  id               String   @id @default(uuid())
+  userId           String   @unique @map("user_id")
+  user             User     @relation(fields: [userId], references: [id])
+  employeeCode     String?  @unique @map("employee_code")
+  location         String?
+  department       String?
+  managerRating    Float?   @map("manager_rating")   // 0–100, set by owner
+  isActive         Boolean  @default(true) @map("is_active")
+  createdAt        DateTime @default(now()) @map("created_at")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  workSessions     WorkSession[]
+  activityEvents   ActivityEvent[]
+  attendance       Attendance[]
+  tasks            Task[]         @relation("AssignedTasks")
+  screenshots      Screenshot[]
+  performanceScores PerformanceScore[]
+  incentiveRecords IncentiveRecord[]
+  goals            Goal[]
+
+  @@map("employees")
+}
+
+// ─── DEVICES ────────────────────────────────────────────────────────────────
+
+model Device {
+  id              String   @id @default(uuid())
+  userId          String   @map("user_id")
+  user            User     @relation(fields: [userId], references: [id])
+  deviceName      String   @map("device_name")
+  deviceFingerprint String? @map("device_fingerprint")
+  agentVersion    String?  @map("agent_version")
+  isActive        Boolean  @default(true) @map("is_active")
+  lastHeartbeatAt DateTime? @map("last_heartbeat_at")
+  registeredAt    DateTime  @default(now()) @map("registered_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  sessions        DeviceSession[]
+  workSessions    WorkSession[]
+  screenshots     Screenshot[]
+  activityEvents  ActivityEvent[]
+
+  @@map("devices")
+}
+
+model DeviceSession {
+  id        String   @id @default(uuid())
+  deviceId  String   @map("device_id")
+  device    Device   @relation(fields: [deviceId], references: [id])
+  mode      String   // "employee" | "owner"
+  startedAt DateTime @default(now()) @map("started_at")
+  endedAt   DateTime? @map("ended_at")
+  ipAddress String?  @map("ip_address")
+
+  @@map("device_sessions")
+}
+
+// ─── WORK SESSIONS ──────────────────────────────────────────────────────────
+
+model WorkSession {
+  id            String   @id @default(uuid())
+  employeeId    String   @map("employee_id")
+  employee      Employee @relation(fields: [employeeId], references: [id])
+  deviceId      String   @map("device_id")
+  device        Device   @relation(fields: [deviceId], references: [id])
+  date          DateTime @db.Date
+  loginAt       DateTime? @map("login_at")           // PIN authenticated
+  workdayStart  DateTime? @map("workday_start")       // START MY WORKDAY clicked
+  workdayEnd    DateTime? @map("workday_end")
+  activeSeconds Int      @default(0) @map("active_seconds")
+  idleSeconds   Int      @default(0) @map("idle_seconds")
+  status        String   @default("in_progress")      // "in_progress" | "ended"
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  activityEvents ActivityEvent[]
+  screenshots    Screenshot[]
+  attendance     Attendance?
+
+  @@map("work_sessions")
+}
+
+// ─── ACTIVITY EVENTS ────────────────────────────────────────────────────────
+
+model ActivityEvent {
+  id           String   @id @default(uuid())
+  employeeId   String   @map("employee_id")
+  employee     Employee @relation(fields: [employeeId], references: [id])
+  deviceId     String   @map("device_id")
+  device       Device   @relation(fields: [deviceId], references: [id])
+  sessionId    String?  @map("session_id")
+  session      WorkSession? @relation(fields: [sessionId], references: [id])
+  eventType    String   @map("event_type")  // "active" | "idle" | "lock" | "unlock" | "sleep" | "wake" | "shutdown" | "app_change" | "domain_change"
+  appName      String?  @map("app_name")
+  domainContext String? @map("domain_context")
+  occurredAt   DateTime @map("occurred_at")  // agent-side timestamp
+  receivedAt   DateTime @default(now()) @map("received_at")
+
+  @@index([employeeId, occurredAt])
+  @@index([sessionId])
+  @@map("activity_events")
+}
+
+// ─── ATTENDANCE ─────────────────────────────────────────────────────────────
+
+model Attendance {
+  id            String   @id @default(uuid())
+  employeeId    String   @map("employee_id")
+  employee      Employee @relation(fields: [employeeId], references: [id])
+  sessionId     String?  @unique @map("session_id")
+  session       WorkSession? @relation(fields: [sessionId], references: [id])
+  date          DateTime @db.Date
+  status        String   @default("present") // "present" | "absent" | "partial" | "manual"
+  source        String   @default("agent")   // "agent" | "manual" | "qubo"
+  markedBy      String?  @map("marked_by")
+  notes         String?
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@unique([employeeId, date])
+  @@map("attendance")
+}
+
+// ─── PROJECTS & CLIENTS ─────────────────────────────────────────────────────
+
+model Client {
+  id        String   @id @default(uuid())
+  name      String
+  notes     String?
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  projects  Project[]
+
+  @@map("clients")
+}
+
+model Project {
+  id        String   @id @default(uuid())
+  name      String
+  clientId  String?  @map("client_id")
+  client    Client?  @relation(fields: [clientId], references: [id])
+  notes     String?
+  isActive  Boolean  @default(true) @map("is_active")
+  createdAt DateTime @default(now()) @map("created_at")
+  tasks     Task[]
+
+  @@map("projects")
+}
+
+// ─── TASKS ──────────────────────────────────────────────────────────────────
+
+model TaskCategory {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  createdAt DateTime @default(now()) @map("created_at")
+  tasks     Task[]
+
+  @@map("task_categories")
+}
+
+model Task {
+  id              String   @id @default(uuid())
+  title           String
+  description     String?
+  employeeId      String   @map("employee_id")
+  employee        Employee @relation("AssignedTasks", fields: [employeeId], references: [id])
+  projectId       String?  @map("project_id")
+  project         Project? @relation(fields: [projectId], references: [id])
+  categoryId      String?  @map("category_id")
+  category        TaskCategory? @relation(fields: [categoryId], references: [id])
+  subCategory     String?  @map("sub_category")
+  priority        String   @default("normal")  // "high" | "normal" | "low"
+  deadline        DateTime?
+  estimatedMinutes Int?    @map("estimated_minutes")
+  targetUnit      String?  @map("target_unit")   // e.g. "records", "items"
+  targetCount     Int?     @map("target_count")
+  status          String   @default("pending")
+  createdAt       DateTime @default(now()) @map("created_at")
+  updatedAt       DateTime @updatedAt @map("updated_at")
+
+  timeEntries     TaskTimeEntry[]
+  submission      TaskSubmission?
+  review          TaskReview?
+  workUnits       WorkUnit[]
+
+  @@index([employeeId, status])
+  @@index([deadline])
+  @@map("tasks")
+}
+
+// ─── TASK TIME ENTRIES ───────────────────────────────────────────────────────
+
+model TaskTimeEntry {
+  id          String   @id @default(uuid())
+  taskId      String   @map("task_id")
+  task        Task     @relation(fields: [taskId], references: [id])
+  action      String   // "start" | "pause" | "resume" | "submit"
+  occurredAt  DateTime @map("occurred_at")
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  @@map("task_time_entries")
+}
+
+// ─── TASK SUBMISSIONS & REVIEWS ─────────────────────────────────────────────
+
+model TaskSubmission {
+  id                String   @id @default(uuid())
+  taskId            String   @unique @map("task_id")
+  task              Task     @relation(fields: [taskId], references: [id])
+  submittedAt       DateTime @default(now()) @map("submitted_at")
+  completedCount    Int?     @map("completed_count")
+  notes             String?
+  linkUrl           String?  @map("link_url")
+  proofFileUrl      String?  @map("proof_file_url")
+  proofScreenshotUrl String? @map("proof_screenshot_url")
+  totalTaskMinutes  Int?     @map("total_task_minutes")
+
+  review            TaskReview?
+
+  @@map("task_submissions")
+}
+
+model TaskReview {
+  id            String   @id @default(uuid())
+  taskId        String   @unique @map("task_id")
+  task          Task     @relation(fields: [taskId], references: [id])
+  submissionId  String   @unique @map("submission_id")
+  submission    TaskSubmission @relation(fields: [submissionId], references: [id])
+  reviewedAt    DateTime @default(now()) @map("reviewed_at")
+  decision      String   // "approved" | "revision_required"
+  acceptedCount Int?     @map("accepted_count")
+  rejectedCount Int?     @map("rejected_count")
+  notes         String?
+
+  @@map("task_reviews")
+}
+
+// ─── WORK UNITS ─────────────────────────────────────────────────────────────
+
+model WorkUnit {
+  id            String   @id @default(uuid())
+  taskId        String   @map("task_id")
+  task          Task     @relation(fields: [taskId], references: [id])
+  date          DateTime @db.Date
+  targetCount   Int      @map("target_count")
+  completedCount Int     @default(0) @map("completed_count")
+  acceptedCount Int      @default(0) @map("accepted_count")
+  rejectedCount Int      @default(0) @map("rejected_count")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  @@map("work_units")
+}
+
+// ─── SCREENSHOTS ────────────────────────────────────────────────────────────
+
+model Screenshot {
+  id             String   @id @default(uuid())
+  employeeId     String   @map("employee_id")
+  employee       Employee @relation(fields: [employeeId], references: [id])
+  deviceId       String   @map("device_id")
+  device         Device   @relation(fields: [deviceId], references: [id])
+  sessionId      String?  @map("session_id")
+  session        WorkSession? @relation(fields: [sessionId], references: [id])
+  capturedAt     DateTime @map("captured_at")
+  fileUrl        String   @map("file_url")
+  fileSize       Int?     @map("file_size")
+  appName        String?  @map("app_name")          // Window title or application name
+  activeTaskId   String?  @map("active_task_id")
+  isIdle         Boolean  @default(false) @map("is_idle")
+  type           String   @default("auto")
+  retainUntil    DateTime @map("retain_until")
+  createdAt      DateTime @default(now()) @map("created_at")
+
+  @@index([employeeId, capturedAt])
+  @@index([retainUntil])
+  @@map("screenshots")
+}
+
+// ─── GOALS ──────────────────────────────────────────────────────────────────
+
+model Goal {
+  id          String   @id @default(uuid())
+  employeeId  String   @map("employee_id")
+  employee    Employee @relation(fields: [employeeId], references: [id])
+  title       String
+  description String?
+  targetDate  DateTime? @map("target_date")
+  status      String   @default("active")
+  createdAt   DateTime @default(now()) @map("created_at")
+  updatedAt   DateTime @updatedAt @map("updated_at")
+
+  @@map("goals")
+}
+
+// ─── PERFORMANCE SCORES ─────────────────────────────────────────────────────
+
+model PerformanceScore {
+  id               String   @id @default(uuid())
+  employeeId       String   @map("employee_id")
+  employee         Employee @relation(fields: [employeeId], references: [id])
+  periodType       String   @map("period_type")
+  periodDate       DateTime @map("period_date")  @db.Date
+  outputScore      Float    @map("output_score")
+  qualityScore     Float    @map("quality_score")
+  onTimeScore      Float    @map("on_time_score")
+  attendanceScore  Float    @map("attendance_score")
+  managerRating    Float    @map("manager_rating")
+  overallScore     Float    @map("overall_score")
+  tier             String
+  createdAt        DateTime @default(now()) @map("created_at")
+
+  @@unique([employeeId, periodType, periodDate])
+  @@map("performance_scores")
+}
+
+// ─── INCENTIVE RECORDS ──────────────────────────────────────────────────────
+
+model IncentiveRecord {
+  id                String   @id @default(uuid())
+  employeeId        String   @map("employee_id")
+  employee          Employee @relation(fields: [employeeId], references: [id])
+  period            DateTime @db.Date
+  performanceScore  Float    @map("performance_score")
+  tier              String
+  systemRecommendation String? @map("system_recommendation")
+  ownerDecision     String?  @map("owner_decision")
+  ownerNotes        String?  @map("owner_notes")
+  decisionAt        DateTime? @map("decision_at")
+  createdAt         DateTime @default(now()) @map("created_at")
+
+  @@map("incentive_records")
+}
+
+// ─── NOTIFICATIONS ──────────────────────────────────────────────────────────
+
+model Notification {
+  id        String   @id @default(uuid())
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id])
+  type      String
+  title     String
+  message   String
+  isRead    Boolean  @default(false) @map("is_read")
+  metadata  Json?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// ─── AUDIT LOGS ─────────────────────────────────────────────────────────────
+
+model AuditLog {
+  id         String   @id @default(uuid())
+  userId     String?  @map("user_id")
+  user       User?    @relation(fields: [userId], references: [id])
+  action     String
+  targetType String?  @map("target_type")
+  targetId   String?  @map("target_id")
+  details    Json?
+  ipAddress  String?  @map("ip_address")
+  occurredAt DateTime @default(now()) @map("occurred_at")
+
+  @@index([userId, occurredAt])
+  @@index([action, occurredAt])
+  @@map("audit_logs")
+}
+
+// ─── SETTINGS ───────────────────────────────────────────────────────────────
+
+model Setting {
+  id        String   @id @default(uuid())
+  key       String   @unique
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("settings")
+}

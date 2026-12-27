@@ -1,0 +1,46 @@
+{
+  "name": "hrc-workhub-agent",
+  "version": "1.2.1",
+  "description": "HRC WorkHub Employee Desktop Agent",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder --win --x64",
+    "build:dir": "electron-builder --win --x64 --dir"
+  },
+  "build": {
+    "appId": "com.hrcworkhub.agent",
+    "productName": "HRC WorkHub",
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "web-dist/**"
+    ],
+    "extraResources": [
+      {
+        "from": "../web/dist",
+        "to": "web-dist",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "win": {
+      "target": [
+        "portable",
+        "nsis"
+      ],
+      "icon": "icon.ico"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false
+    },
+    "copyright": "Copyright 2026 Raj Kishore, Corvus Studio"
+  },
+  "devDependencies": {},
+  "author": "Raj Kishore, Corvus Studio"
+}

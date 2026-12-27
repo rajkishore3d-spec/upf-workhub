@@ -1,0 +1,155 @@
+/* ========================================================================= */
+/* UPF WORKHUB AGENT — TAILWIND CSS DESIGN SYSTEM FOR NATIVE DESKTOP (.EXE)  */
+/* MATCHED TOKEN-FOR-TOKEN WITH WEB APPLICATION PORTAL                      */
+/* ========================================================================= */
+
+@import "tailwindcss";
+
+:root {
+  /* ----------------------------------------------------------------------- */
+  /* COLOR PALETTE TOKENS (TAILWIND V3/V4 MATCHING WEB)                      */
+  /* ----------------------------------------------------------------------- */
+  --tw-blue-primary: #2563eb;      /* bg-blue-600 / text-blue-600 */
+  --tw-blue-dark: #1d4ed8;         /* bg-blue-700 / text-blue-700 */
+  --tw-blue-tint: #eff6ff;         /* bg-blue-50 / text-blue-50 */
+  --tw-blue-border: #dbeafe;       /* border-blue-200 / #dbeafe */
+  
+  --tw-slate-bg: #f8fafc;          /* bg-slate-50 / #f8fafc */
+  --tw-surface-white: #ffffff;      /* bg-white / #ffffff */
+  --tw-slate-dark: #0f172a;        /* text-slate-900 / #0f172a */
+  --tw-slate-body: #334155;        /* text-slate-700 / #334155 */
+  --tw-slate-muted: #64748b;       /* text-slate-500 / #64748b */
+  --tw-slate-border: #e2e8f0;      /* border-slate-200 / #e2e8f0 */
+  
+  --tw-emerald-green: #16a34a;     /* text-emerald-600 / bg-emerald-500 */
+  --tw-amber-warning: #d97706;     /* text-amber-600 / bg-amber-500 */
+  --tw-red-danger: #dc2626;        /* text-red-600 / bg-red-500 */
+  --tw-purple-accent: #9333ea;     /* text-purple-600 / bg-purple-500 */
+
+  /* ----------------------------------------------------------------------- */
+  /* TYPOGRAPHY & FONT TOKENS                                                */
+  /* ----------------------------------------------------------------------- */
+  --font-family-primary: 'Plus Jakarta Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --font-family-mono: 'Consolas', 'Segoe UI Mono', monospace;
+
+  /* ----------------------------------------------------------------------- */
+  /* LAYOUT & COMPONENT DIMENSION TOKENS                                     */
+  /* ----------------------------------------------------------------------- */
+  --sidebar-width: 210px;
+  --header-height: 85px;
+  --card-border-radius: 20px;
+  --badge-border-radius: 9999px;
+}
+
+/* ========================================================================= */
+/* TAILWIND UTILITY & COMPONENT CLASSES FOR EXE WORKSTATION APPLICATION      */
+/* ========================================================================= */
+
+.bg-slate-50 {
+  background-color: var(--tw-slate-bg);
+}
+
+.bg-white {
+  background-color: var(--tw-surface-white);
+}
+
+.bg-blue-50 {
+  background-color: var(--tw-blue-tint);
+}
+
+.bg-blue-600 {
+  background-color: var(--tw-blue-primary);
+}
+
+.bg-blue-700 {
+  background-color: var(--tw-blue-dark);
+}
+
+.text-slate-900 {
+  color: var(--tw-slate-dark);
+}
+
+.text-slate-700 {
+  color: var(--tw-slate-body);
+}
+
+.text-slate-500 {
+  color: var(--tw-slate-muted);
+}
+
+.text-blue-600 {
+  color: var(--tw-blue-primary);
+}
+
+.text-blue-700 {
+  color: var(--tw-blue-dark);
+}
+
+.text-emerald-600 {
+  color: var(--tw-emerald-green);
+}
+
+.text-amber-600 {
+  color: var(--tw-amber-warning);
+}
+
+.text-red-600 {
+  color: var(--tw-red-danger);
+}
+
+.border-slate-200 {
+  border: 1px solid var(--tw-slate-border);
+}
+
+.border-blue-200 {
+  border: 1px solid var(--tw-blue-border);
+}
+
+.rounded-card {
+  border-radius: var(--card-border-radius);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+.rounded-pill {
+  border-radius: var(--badge-border-radius);
+}
+
+/* Sidebar Active Nav Pill */
+.nav-pill-active {
+  background-color: var(--tw-blue-tint);
+  color: var(--tw-blue-primary);
+  font-weight: 800;
+  border-radius: 12px;
+}
+
+.nav-pill-inactive {
+  background-color: transparent;
+  color: var(--tw-slate-muted);
+  font-weight: 600;
+  border-radius: 12px;
+}
+
+/* Modern Card Layout */
+.exe-saas-card {
+  background-color: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 16px;
+  padding: 1.25rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+}
+
+/* Skeleton Loading Shimmer Animation for Native EXE */
+@keyframes skeletonShimmer {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(90deg, #f1f5f9 25%, #e2e8f0 50%, #f1f5f9 75%);
+  background-size: 200% 100%;
+  animation: skeletonShimmer 1.5s infinite linear;
+}
